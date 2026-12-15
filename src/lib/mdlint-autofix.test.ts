@@ -15785,6 +15785,25 @@ describe("invalid-link-target autofix: empty href case", () => {
     }
   });
 
+  it("fixes two invalid destinations on one footnote definition line", () => {
+    const rules = [ruleInvalidLinkTarget];
+    const doc =
+      "See the release note[^release].\n\n" +
+      "[^release]: Start with [draft notes](      ), then read [launch checklist](?) before publishing.\n";
+    const expected =
+      "See the release note[^release].\n\n" +
+      "[^release]: Start with [draft notes](TODO), then read [launch checklist](TODO) before publishing.\n";
+    const violations = lintDocument(doc, { rules });
+
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual([
+      "invalid-link-target",
+      "invalid-link-target",
+    ]);
+    const fixed = applyAllFixes(doc, violations);
+    expect(fixed).toBe(expected);
+    expect(lintDocument(fixed, { rules })).toEqual([]);
+  });
+
   it("leaves empty hrefs inside an HTML comment and inline math untouched while fixing the visible link", () => {
     const doc = "<!-- [draft]() -->\n\nKeep $[x]()$ and fix [real]() here.\n";
     const expected = "<!-- [draft]() -->\n\nKeep $[x]()$ and fix [real](TODO) here.\n";
