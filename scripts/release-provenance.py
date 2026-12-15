@@ -28,6 +28,12 @@ CI_STEPS = {
     'Secret-shape scan': (),
 }
 
+# Earlier CI runs (e.g. the v0.5.0 original QA'd by native-qa.py) used older job
+# names. Each current name maps to the legacy names that also satisfy that role.
+CI_JOB_ALIASES = {
+    'Typecheck, lint, unit tests, crypto policy': ('Typecheck, lint, crypto policy',),
+}
+
 
 def fail(message): raise ValueError(message)
 
@@ -302,7 +308,9 @@ def verify_provenance(api, tag, expected_sha, run_id, zips, binding_zip=None, ch
         cjobs = pages(api, f'{REPO}/actions/runs/{c["id"]}/attempts/{c["run_attempt"]}/jobs', 'jobs')
         try:
             for name, steps in CI_STEPS.items():
-                job_ok(cjobs, name, c['id'], expected_sha, steps, c['run_attempt'])
+                present = [n for n in (name, *CI_JOB_ALIASES.get(name, ())) if any(j.get('name') == n for j in cjobs)]
+                if len(present) > 1: fail(f'ambiguous CI job role {name}')
+                job_ok(cjobs, present[0] if present else name, c['id'], expected_sha, steps, c['run_attempt'])
         except ValueError:
             continue
         same_ci_attempt(api, c, expected_sha, ci_workflow['id'])
