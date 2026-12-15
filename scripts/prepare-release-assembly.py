@@ -122,6 +122,20 @@ def prepare(tag, sha, run_id, attempt, *, env, api=provenance.fetch, download=do
         raise
 
 
+def failure_reason(error):
+    # Safe, bounded diagnosis for the job log: our own fixed ValueError text, an
+    # HTTP status, or the exception class. Never str() of other errors, which
+    # can embed URLs, paths or response bodies.
+    if isinstance(error, ValueError):
+        return str(error)
+    status = getattr(error, 'code', None)
+    if type(status) is int:
+        return f'{type(error).__name__} HTTP {status}'
+    if isinstance(error, subprocess.CalledProcessError):
+        return f'{type(error).__name__} exit {error.returncode}'
+    return type(error).__name__
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', required=True)
@@ -131,8 +145,8 @@ def main():
     args = parser.parse_args()
     try:
         evidence = prepare(args.tag, args.source_sha, args.run_id, args.run_attempt, env=os.environ)
-    except (ValueError, OSError, KeyError, subprocess.SubprocessError):
-        parser.exit(1, 'assembly preparation failed; original release proof or download unavailable\n')
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
+        parser.exit(1, f'assembly preparation failed; original release proof or download unavailable ({failure_reason(error)})\n')
     print(json.dumps({'source': evidence['sha'], 'releaseRun': evidence['release_run'],
                       'releaseAttempt': evidence['release_attempt'], 'artifactIds': sorted(a['id'] for a in evidence['artifacts'].values())}))
 

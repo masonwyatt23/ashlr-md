@@ -221,6 +221,18 @@ class HostedAssemblyTests(unittest.TestCase):
             self.run_prepare(download=unavailable)
         self.assertFalse(self.directory.exists())
 
+    def test_failure_reason_is_specific_and_leaks_nothing(self):
+        import subprocess
+        import urllib.error
+        reason = prepare.failure_reason
+        self.assertEqual(reason(ValueError('original artifact identity/digest/size differs')),
+                         'original artifact identity/digest/size differs')
+        http = urllib.error.HTTPError('https://api.github.com/secret-path', 404, 'x', {}, None)
+        self.assertEqual(reason(http), 'HTTPError HTTP 404')
+        self.assertEqual(reason(subprocess.CalledProcessError(1, ['gh', 'TOKEN'])), 'CalledProcessError exit 1')
+        self.assertEqual(reason(OSError('/private/path')), 'OSError')
+        self.assertEqual(reason(KeyError('digest')), 'KeyError')
+
 
 if __name__ == '__main__':
     unittest.main()
