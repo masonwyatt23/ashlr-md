@@ -1613,6 +1613,23 @@ describe("two undescribed images on one line", () => {
     expect(fixAllViolations(doc, violations)).toBe(expected);
     expect(lintDocument(fixed, { rules })).toEqual([]);
   });
+
+  it("fills both images inside the same link and preserves the surrounding text", () => {
+    const doc =
+      'Open [the ![](charts/before.png?size=2#preview) versus ![](charts/after.svg) comparison](./report.md#charts "Report") for details.';
+    const expected =
+      'Open [the ![TODO: describe image](charts/before.png?size=2#preview) versus ![TODO: describe image](charts/after.svg) comparison](./report.md#charts "Report") for details.';
+    const rules = [ruleInvalidLinkTarget, ruleMissingAltText];
+    const violations = lintDocument(doc, { rules });
+
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual([
+      "missing-alt-text",
+      "missing-alt-text",
+    ]);
+    const fixed = applyAllFixes(doc, violations);
+    expect(fixed).toBe(expected);
+    expect(lintDocument(fixed, { rules })).toEqual([]);
+  });
 });
 
 describe("undescribed image surrounded by Unicode prose", () => {
