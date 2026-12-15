@@ -18901,6 +18901,11 @@ fn export_text_preserves_adjacent_bracketed_prose() {
             "The original reads [sic][TODO] here.\n",
             "The original reads [sic][TODO] here.",
         ),
+        // The example in the code fence does not define a link reference.
+        (
+            "The draft says [pending][review] here.\n\n```md\n[review]: /checklist\n```\n",
+            "The draft says [pending][review] here.\n\n[review]: /checklist",
+        ),
         (
             "Compare [1][2] before proceeding.\n",
             "Compare [1][2] before proceeding.",
