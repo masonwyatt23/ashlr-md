@@ -2605,6 +2605,27 @@ describe("rule:orphaned-heading", () => {
 });
 
 describe("autofix: described image preservation", () => {
+  it("preserves a described image and its heading text when the heading has no fix", () => {
+    const doc = [
+      "---",
+      "title: Revenue report",
+      "---",
+      "",
+      '# Before ![Revenue by *quarter*](charts/revenue.svg "Overview"), then after',
+      "",
+      "## Details",
+      "Read the report for more context.",
+      "",
+    ].join("\r\n");
+    const violations = lintDocument(doc);
+
+    expect(violations.map(({ ruleId, fix }) => ({ ruleId, fix }))).toEqual([
+      { ruleId: "orphaned-heading", fix: null },
+    ]);
+    expect(applyAllFixes(doc, violations)).toBe(doc);
+    expect(fixAllViolations(doc, violations)).toBe(doc);
+  });
+
   it.each([
     "\n",
     "\r\n",
