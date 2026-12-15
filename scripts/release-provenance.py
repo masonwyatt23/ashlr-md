@@ -27,6 +27,9 @@ CI_STEPS = {
     'Secret scan (diff)': (),
     'Secret-shape scan': (),
 }
+# Historical-QA only (check_release_state=False): CI jobs renamed after an old release was built.
+# Publishing callers never get these aliases, so a new release must carry the current names.
+LEGACY_CI_JOBS = {'Typecheck, lint, unit tests, crypto policy': 'Typecheck, lint, crypto policy'}
 
 
 def fail(message): raise ValueError(message)
@@ -302,6 +305,7 @@ def verify_provenance(api, tag, expected_sha, run_id, zips, binding_zip=None, ch
         cjobs = pages(api, f'{REPO}/actions/runs/{c["id"]}/attempts/{c["run_attempt"]}/jobs', 'jobs')
         try:
             for name, steps in CI_STEPS.items():
+                if not check_release_state and not any(j.get('name') == name for j in cjobs): name = LEGACY_CI_JOBS.get(name, name)
                 job_ok(cjobs, name, c['id'], expected_sha, steps, c['run_attempt'])
         except ValueError:
             continue
