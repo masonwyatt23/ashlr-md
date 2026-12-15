@@ -14,6 +14,12 @@ Released 2026-11-09. [Release notes and downloads](https://github.com/ashlrai/as
 
 ## [Unreleased]
 
+### Added
+- `SUPPORT.md` says where to ask questions (GitHub Discussions), report bugs and request features (the issue templates), and find good first issues. `CONTRIBUTING.md`, `ROADMAP.md` and the README now point to it and no longer say the repository has no Discussions.
+
+### Fixed
+- `scripts/freshness/sync.mjs` canonicalizes both paths when launched directly, so Windows 8.3 short runner temp directories no longer make it exit without writing.
+
 ## [0.7.6] - 2026-11-24
 
 Release plumbing that publishes only verified builds, steadier Windows and Linux native checks, Read view jumps that land inside code blocks, and `--json` output for `mdopener-mcp --version`, `--help` and `--export-tool-schema`.
