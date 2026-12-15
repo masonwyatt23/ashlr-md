@@ -2275,6 +2275,22 @@ describe("invalid-link autofix: an empty href inside prose", () => {
 });
 
 describe("autofix preserves a valid link", () => {
+  it("preserves a query-only link when a bare question mark needs repair", () => {
+    const rules = [ruleInvalidLinkTarget];
+    const clean = "Ouvrez [Guide](?lang=fr#installation), puis lisez la suite.\n";
+    const doc = `${clean}Brouillon: [Guide](?).`;
+    const expected = `${clean}Brouillon: [Guide](TODO).`;
+    const cleanViolations = lintDocument(clean, { rules });
+    const violations = lintDocument(doc, { rules });
+
+    expect(cleanViolations).toEqual([]);
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual(["invalid-link-target"]);
+    for (const fix of [applyAllFixes, fixAllViolations]) {
+      expect(fix(clean, cleanViolations)).toBe(clean);
+      expect(fix(doc, violations)).toBe(expected);
+    }
+  });
+
   it.each(["\n", "\r\n"])("leaves the link and surrounding prose unchanged (%j)", (nl) => {
     const doc = `Before the [guide](./guide.md#intro), continue reading.${nl}`;
     const violations = lintDocument(doc, { rules: [ruleInvalidLinkTarget] });
