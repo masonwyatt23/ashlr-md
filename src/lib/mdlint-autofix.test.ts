@@ -33097,7 +33097,7 @@ describe("repeated autofix with multiple rules", () => {
 describe("autofix preserves populated link and image descriptions", () => {
   it.each(["\n", "\r\n"].flatMap((nl) =>
     [true, false].flatMap((imageFirst) =>
-      ["", "#"].map((destination) => [nl, imageFirst, destination] as const),
+      ["", "#", " \t "].map((destination) => [nl, imageFirst, destination] as const),
     ),
   ))("fixes only an invalid link beside a valid image (%j, image first: %s, destination: %j)", (nl, imageFirst, destination) => {
     const rules = [ruleInvalidLinkTarget, ruleMissingAltText];
