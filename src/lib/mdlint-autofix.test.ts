@@ -1003,6 +1003,24 @@ describe("missing image alt text autofix idempotence", () => {
     expect(twice).toBe(once);
     expect(fixAllViolations(once, remaining)).toBe(once);
   });
+
+  it("adds one placeholder when front matter contains the same image markup", () => {
+    const frontMatter =
+      '---\r\ntitle: Report\r\ntags: []\r\nexample: "![](chart.png)"\r\n---\r\n';
+    const doc = `${frontMatter}\r\n# Report\r\n\r\nSee [![](chart.png)](report.md).\r\n`;
+    const expected = `${frontMatter}\r\n# Report\r\n\r\nSee [![TODO: describe image](chart.png)](report.md).\r\n`;
+    const rules = BUILTIN_RULES;
+
+    const violations = lintDocument(doc, { rules });
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual(["missing-alt-text"]);
+    const once = applyAllFixes(doc, violations);
+    expect(once).toBe(expected);
+
+    const remaining = lintDocument(once, { rules });
+    expect(remaining).toEqual([]);
+    const twice = applyAllFixes(once, remaining);
+    expect(twice).toBe(once);
+  });
 });
 
 describe("invalid link target surrounded by prose", () => {
