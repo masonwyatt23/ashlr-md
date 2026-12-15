@@ -23,7 +23,8 @@ CI_STEPS = {
     # This role checks/clippies macOS code. It does not run macOS runtime tests.
     'macOS full suite': ('Rust check (workspace)', 'Rust clippy (workspace)'),
     'Check (Linux)': ('Require every needed job',),
-    'Typecheck, lint, unit tests, crypto policy': (),
+    # Renamed after v0.5.0; historical releases (native QA) carry the old name.
+    ('Typecheck, lint, unit tests, crypto policy', 'Typecheck, lint, crypto policy'): (),
     'Secret scan (diff)': (),
     'Secret-shape scan': (),
 }
@@ -301,8 +302,10 @@ def verify_provenance(api, tag, expected_sha, run_id, zips, binding_zip=None, ch
         same_ci_attempt(api, c, expected_sha, ci_workflow['id'])
         cjobs = pages(api, f'{REPO}/actions/runs/{c["id"]}/attempts/{c["run_attempt"]}/jobs', 'jobs')
         try:
-            for name, steps in CI_STEPS.items():
-                job_ok(cjobs, name, c['id'], expected_sha, steps, c['run_attempt'])
+            for names, steps in CI_STEPS.items():
+                names = (names,) if isinstance(names, str) else names
+                present = [n for n in names if any(x.get('name') == n for x in cjobs)]
+                job_ok(cjobs, present[0] if present else names[0], c['id'], expected_sha, steps, c['run_attempt'])
         except ValueError:
             continue
         same_ci_attempt(api, c, expected_sha, ci_workflow['id'])

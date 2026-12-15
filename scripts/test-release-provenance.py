@@ -272,6 +272,11 @@ class ProvenanceTests(unittest.TestCase):
             'total_count':1, 'jobs':[{'id':501,'run_id':CI,'run_attempt':1,'head_sha':SHA,
                                     'name':'Typecheck, lint, unit tests, crypto policy','status':'completed','conclusion':'success'}]}
         with self.assertRaisesRegex(ValueError, 'no successful exact-SHA'): self.verify()
+    def test_historical_ci_fast_job_name_is_accepted(self):
+        key = f'{REPO}/actions/runs/{CI}/attempts/1/jobs?per_page=100&page=1'
+        for job in self.data[key]['jobs']:
+            if job['name'] == 'Typecheck, lint, unit tests, crypto policy': job['name'] = 'Typecheck, lint, crypto policy'
+        self.verify()
     def test_annotated_tag_peels_to_expected_sha(self):
         tagsha = 'c' * 40
         self.data[f'{REPO}/git/ref/tags/v0.4.0']['object'] = {'type':'tag','sha':tagsha}
