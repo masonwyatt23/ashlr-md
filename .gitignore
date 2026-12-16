@@ -48,3 +48,7 @@ __pycache__/
 # They describe one session's task and do not belong in a pull request.
 /task_plan.md
 /notes.md
+
+# Agent job notes belong only at the worktree root, for the publisher; a copy
+# in a subdirectory (written after a stray `cd`) is never committed.
+/*/**/BRIDGE_NOTES.md
