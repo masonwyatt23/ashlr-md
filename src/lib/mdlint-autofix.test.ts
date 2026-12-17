@@ -308,7 +308,7 @@ it.each([
 });
 
 describe("invalid link at the end of a document without a final newline", () => {
-  it("preserves a UTF-8 BOM and the rest of a single-line document", () => {
+  it("preserves a UTF-8 BOM and leaves the second autofix unchanged", () => {
     const doc = "\uFEFFSee [guide](./guide.md), then open [draft](?).";
     const expected = "\uFEFFSee [guide](./guide.md), then open [draft](TODO).";
     const rules = [ruleInvalidLinkTarget];
@@ -316,8 +316,12 @@ describe("invalid link at the end of a document without a final newline", () => 
 
     expect(violations.map(({ ruleId }) => ruleId)).toEqual(["invalid-link-target"]);
     expect(applyFix(doc, violations[0])).toBe(expected);
-    expect(applyAllFixes(doc, violations)).toBe(expected);
-    expect(lintDocument(expected, { rules })).toEqual([]);
+    const first = applyAllFixes(doc, violations);
+    expect(first).toBe(expected);
+    const remaining = lintDocument(first, { rules });
+    expect(remaining).toEqual([]);
+    const second = applyAllFixes(first, remaining);
+    expect(second).toBe(first);
   });
 
   it.each(["\n", "\r\n"])("replaces the href without adding a newline (%j)", (newline) => {
