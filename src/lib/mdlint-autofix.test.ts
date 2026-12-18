@@ -33606,6 +33606,20 @@ describe("undescribed image followed by ordinary text", () => {
     expect(applyAllFixes(fixed, lintDocument(fixed, { rules }))).toBe(fixed);
   });
 
+  it("adds the placeholder to an empty-alt image without introducing a final newline", () => {
+    const doc = "Intro\n\n![](chart.png)";
+    const expected = "Intro\n\n![TODO: describe image](chart.png)";
+    const rules = [ruleMissingAltText];
+    const violations = lintDocument(doc, { rules });
+
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual(["missing-alt-text"]);
+    expect(applyFix(doc, violations[0])).toBe(expected);
+    const fixed = applyAllFixes(doc, violations);
+    expect(fixed).toBe(expected);
+    expect(fixed.endsWith("\n")).toBe(false);
+    expect(lintDocument(fixed, { rules })).toEqual([]);
+  });
+
   it.each([
     ["LF", "\n"],
     ["CRLF", "\r\n"],
