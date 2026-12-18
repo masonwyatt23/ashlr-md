@@ -20057,6 +20057,28 @@ describe("invalid-link autofix on the second line", () => {
 
 describe("invalid link followed by a newline and ordinary prose", () => {
   it.each([
+    ["", "\n"],
+    ["#", "\r\n"],
+    ["?", "\n"],
+    [" \t  ", "\r\n"],
+    [" \t    ", "\n"],
+  ])("preserves plain text at EOF after repairing destination %j (%j)", (href, nl) => {
+    const prose = "  Café suggestions\tinclude (?), (#), and TODO.  ";
+    const doc = `Read [guide](${href})${nl}${prose}`;
+    const expected = `Read [guide](TODO)${nl}${prose}`;
+    const rules = [ruleInvalidLinkTarget];
+    const violations = lintDocument(doc, { rules });
+
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual(["invalid-link-target"]);
+    expect(applyFix(doc, violations[0])).toBe(expected);
+    const fixed = applyAllFixes(doc, violations);
+    expect(fixed).toBe(expected);
+    expect(fixed.split(nl)).toEqual(["Read [guide](TODO)", prose]);
+    expect(lintDocument(fixed, { rules })).toEqual([]);
+    expect(applyAllFixes(fixed, lintDocument(fixed, { rules }))).toBe(fixed);
+  });
+
+  it.each([
     ["empty", ""],
     ["whitespace-only", " \t "],
     ["lone hash", "#"],
