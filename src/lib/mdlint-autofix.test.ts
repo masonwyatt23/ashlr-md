@@ -34141,6 +34141,27 @@ describe("autofix preserves populated link and image descriptions", () => {
 });
 
 describe("rule:missing-alt-text empty alt text inside a blockquote", () => {
+  it.each([
+    "\n",
+    "\r\n",
+  ])("fixes a quoted image after an identical example in the same quote's code fence (%j)", (newline) => {
+    const image = '![](../images/chart.png?size=2#preview "Chart")';
+    const example = ["> ```markdown", `> ${image}`, "> ```", ">"].join(newline);
+    const doc = `${example}${newline}> Result: ${image}${newline}`;
+    const expected = `${example}${newline}> Result: ![TODO: describe image](../images/chart.png?size=2#preview "Chart")${newline}`;
+    const rules = [ruleMissingAltText];
+    const violations = lintDocument(doc, { rules });
+
+    expect(violations.map(({ ruleId }) => ruleId)).toEqual(["missing-alt-text"]);
+    expect(violations[0].range?.from.offset).toBe(doc.lastIndexOf(image));
+    expect(applyFix(doc, violations[0])).toBe(expected);
+    const fixed = applyAllFixes(doc, violations);
+    expect(fixed).toBe(expected);
+    const remaining = lintDocument(fixed, { rules });
+    expect(remaining).toEqual([]);
+    expect(applyAllFixes(fixed, remaining)).toBe(fixed);
+  });
+
   it.each(["\n", "\r\n"])(
     "fixes a linked image in a blockquote and stays unchanged on a second pass (%j)",
     (newline) => {
