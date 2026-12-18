@@ -34281,12 +34281,35 @@ describe("autofix: valid absolute links", () => {
     expect(applyAllFixes(doc, violations)).toBe(doc);
   });
 
-  it.each(["\n", "\r\n"])(
-    "preserves a valid HTTPS link label, destination, and surrounding text while fixing a sibling empty href (%j)",
-    (nl) => {
+  it.each([
+    [
+      "HTTPS",
+      "\n",
+      '[release notes](https://docs.example.com/releases/v2.3?ref=md#summary "Release notes")',
+      "https://docs.example.com/releases/v2.3?ref=md#summary",
+    ],
+    [
+      "HTTPS",
+      "\r\n",
+      '[release notes](https://docs.example.com/releases/v2.3?ref=md#summary "Release notes")',
+      "https://docs.example.com/releases/v2.3?ref=md#summary",
+    ],
+    [
+      "mailto",
+      "\n",
+      '[team](mailto:team@example.com?subject=Docs%20review "Email the team")',
+      "mailto:team@example.com?subject=Docs%20review",
+    ],
+    [
+      "mailto",
+      "\r\n",
+      '[team](mailto:team@example.com?subject=Docs%20review "Email the team")',
+      "mailto:team@example.com?subject=Docs%20review",
+    ],
+  ] as const)(
+    "preserves a valid sibling %s link while fixing an empty href (%j)",
+    (kind, nl, kept, href) => {
       const rules = [ruleInvalidLinkTarget];
-      const kept =
-        '[release notes](https://docs.example.com/releases/v2.3?ref=md#summary "Release notes")';
       const preservedSentence = `Before ${kept}, after the update.`;
       const doc = `${preservedSentence}${nl}Fix [missing]() now.${nl}`;
       const expected = `${preservedSentence}${nl}Fix [missing](TODO) now.${nl}`;
@@ -34301,6 +34324,8 @@ describe("autofix: valid absolute links", () => {
       expect(fixed).toBe(expected);
       expect(fixed).toContain(kept);
       expect(fixed.split(nl)[0]).toBe(preservedSentence);
+      expect(fixed.split(nl)[0]).toContain(href);
+      expect(kind === "mailto" ? href.startsWith("mailto:") : href.startsWith("https://")).toBe(true);
       expect(lintDocument(fixed, { rules })).toEqual([]);
     },
   );
