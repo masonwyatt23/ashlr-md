@@ -2624,6 +2624,41 @@ describe("invalid link inside a fenced code block", () => {
 });
 
 describe("invalid link surrounded by Unicode prose", () => {
+  it.each(["\n", "\r\n"])(
+    "preserves Unicode prose and a same-line code example before the link (%j)",
+    (nl) => {
+      const header = ["---", "title: Notes", "---", "", ""].join(nl);
+      const before = "Écoutez cafe\u0301 🎧 と `例 🧑🏽‍💻 [draft](?)`、次に ";
+      const after = ` を読んでください。${nl}`;
+      const link = "[draft](?)";
+      const doc = `${header}${before}${link}${after}`;
+      const expected = `${header}${before}[draft](TODO)${after}`;
+      const violations = lintDocument(doc);
+
+      expect(violations.map(({ ruleId }) => ruleId)).toEqual([
+        "invalid-link-target",
+      ]);
+      expect(violations[0].range).toEqual({
+        from: {
+          offset: header.length + before.length,
+          line: 5,
+          col: before.length,
+        },
+        to: {
+          offset: header.length + before.length + link.length,
+          line: 5,
+          col: before.length + link.length,
+        },
+      });
+      expect(applyFix(doc, violations[0])).toBe(expected);
+      const fixed = applyAllFixes(doc, violations);
+      expect(fixed).toBe(expected);
+      const remaining = lintDocument(fixed);
+      expect(remaining).toEqual([]);
+      expect(applyAllFixes(fixed, remaining)).toBe(expected);
+    },
+  );
+
   it.each([
     "#",
     "?",
